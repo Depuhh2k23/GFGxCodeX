@@ -4,11 +4,13 @@ import { signOut } from '../actions';
 import { supabase } from '../../lib/supabase';
 import { brandFields, type BrandValues } from '../../lib/workspace-fields';
 import { initializeWorkspace, saveBrand } from './actions';
+import { Campaigns } from './campaigns';
 
 const messages = {
   invalid: 'Check the required fields and their length limits.',
   failed: 'Could not save your changes. Try again.',
   saved: 'Brand profile saved.',
+  campaign_saved: 'Campaign saved.',
   signout: 'Could not sign out. Try again.',
 };
 
@@ -29,8 +31,8 @@ function BrandForm({ workspaceId, brand }: { workspaceId: string; brand?: BrandV
   );
 }
 
-export default async function Workspace({ searchParams }: { searchParams: Promise<{ message?: string; workspace?: string }> }) {
-  const { message, workspace } = await searchParams;
+export default async function Workspace({ searchParams }: { searchParams: Promise<{ message?: string; workspace?: string; campaignPage?: string }> }) {
+  const { message, workspace, campaignPage } = await searchParams;
   const client = await supabase();
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError || !auth.user) redirect('/login');
@@ -82,6 +84,7 @@ export default async function Workspace({ searchParams }: { searchParams: Promis
             </details>
           ))}
           {canEdit && <details open={!brands?.data?.length}><summary>New brand profile</summary><BrandForm workspaceId={active.id}/></details>}
+          <Campaigns client={client} workspaceId={active.id} brands={brands?.data ?? []} canEdit={canEdit} requestedPage={campaignPage}/>
         </>
       )}
     </section>

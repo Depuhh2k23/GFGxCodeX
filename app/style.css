@@ -27,3 +27,8 @@ nav { display:flex; flex-wrap:wrap; gap:1rem; margin-top:1rem; }
 .workspace details form { margin-top:1rem; }
 .workspace summary { cursor:pointer; font-weight:650; }
 textarea { width:100%; resize:vertical; padding:.7rem; border:1px solid var(--line); border-radius:.5rem; background:var(--bg); color:var(--text); font:inherit; }
+select { width:100%; padding:.7rem; border:1px solid var(--line); border-radius:.5rem; background:var(--bg); color:var(--text); font:inherit; }
+.campaign-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(6rem,1fr)); gap:.65rem; }
+.campaign-stats div { padding:.65rem; border:1px solid var(--line); border-radius:.65rem; }
+.campaign-stats dd { margin:0; font-size:1.5rem; font-weight:650; }
+.campaign-brief { white-space:pre-wrap; overflow-wrap:anywhere; }
