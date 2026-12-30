@@ -20,3 +20,10 @@ form { gap:1rem; }
 input:not([type=hidden]) { width:100%; padding:.7rem; border:1px solid var(--line); border-radius:.5rem; background:var(--bg); color:var(--text); font:inherit; }
 nav { display:flex; flex-wrap:wrap; gap:1rem; margin-top:1rem; }
 :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.workspace { width:min(100%,48rem); }
+.workspace-header { display:flex; flex-wrap:wrap; gap:1rem; align-items:start; justify-content:space-between; }
+.workspace-header form { flex:none; }
+.workspace details { border:1px solid var(--line); border-radius:.65rem; margin-block:.7rem; padding:.75rem; }
+.workspace details form { margin-top:1rem; }
+.workspace summary { cursor:pointer; font-weight:650; }
+textarea { width:100%; resize:vertical; padding:.7rem; border:1px solid var(--line); border-radius:.5rem; background:var(--bg); color:var(--text); font:inherit; }
