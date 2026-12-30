@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test:db": "node tests/workspace-db.mjs"
+    "test:db": "node tests/workspace-db.mjs",
+    "test:ai": "node tests/campaign-plan.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",

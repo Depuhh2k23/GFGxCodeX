@@ -11,6 +11,10 @@ const messages = {
   failed: 'Could not save your changes. Try again.',
   saved: 'Brand profile saved.',
   campaign_saved: 'Campaign saved.',
+  plan_saved: 'AI campaign plan and drafts saved.',
+  plan_failed: 'Could not generate or save a campaign plan. Try again.',
+  plan_setup: 'AI planning needs an OpenAI API key on the server.',
+  plan_wait: 'Wait 30 seconds after generating a plan before regenerating it.',
   signout: 'Could not sign out. Try again.',
 };
 
@@ -31,8 +35,8 @@ function BrandForm({ workspaceId, brand }: { workspaceId: string; brand?: BrandV
   );
 }
 
-export default async function Workspace({ searchParams }: { searchParams: Promise<{ message?: string; workspace?: string; campaignPage?: string }> }) {
-  const { message, workspace, campaignPage } = await searchParams;
+export default async function Workspace({ searchParams }: { searchParams: Promise<{ message?: string; workspace?: string; campaignPage?: string; openCampaign?: string }> }) {
+  const { message, workspace, campaignPage, openCampaign } = await searchParams;
   const client = await supabase();
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError || !auth.user) redirect('/login');
@@ -84,7 +88,7 @@ export default async function Workspace({ searchParams }: { searchParams: Promis
             </details>
           ))}
           {canEdit && <details open={!brands?.data?.length}><summary>New brand profile</summary><BrandForm workspaceId={active.id}/></details>}
-          <Campaigns client={client} workspaceId={active.id} brands={brands?.data ?? []} canEdit={canEdit} requestedPage={campaignPage}/>
+          <Campaigns client={client} workspaceId={active.id} brands={brands?.data ?? []} canEdit={canEdit} requestedPage={campaignPage} openCampaign={openCampaign}/>
         </>
       )}
     </section>

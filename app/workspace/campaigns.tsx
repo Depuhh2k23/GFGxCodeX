@@ -1,11 +1,21 @@
 import Link from 'next/link';
 import type { supabase } from '../../lib/supabase';
 import { campaignStatuses, campaignStatusKeys, isCampaignStatus } from '../../lib/campaigns';
-import { saveCampaign } from './actions';
+import { generateCampaignPlan, saveCampaign } from './actions';
+import { parsePlan, type CampaignPlan } from '../../lib/campaign-plan';
 
 type Brand = { id: string; name: string };
 type Campaign = { id: string; brand_id: string; title: string; brief: string; status: string };
 const pageSize = 10;
+const planSections: Record<keyof CampaignPlan, string> = {
+  objective: 'Objective',
+  audienceHypothesis: 'Audience hypothesis',
+  strategy: 'Strategy',
+  validation: 'What to validate',
+  linkedinDraft: 'LinkedIn draft',
+  instagramDraft: 'Instagram draft',
+  youtubeDraft: 'YouTube Shorts draft',
+};
 
 function CampaignForm({ workspaceId, brands, campaign }: { workspaceId: string; brands: Brand[]; campaign?: Campaign }) {
   return (
@@ -29,12 +39,13 @@ function CampaignForm({ workspaceId, brands, campaign }: { workspaceId: string; 
   );
 }
 
-export async function Campaigns({ client, workspaceId, brands, canEdit, requestedPage }: {
+export async function Campaigns({ client, workspaceId, brands, canEdit, requestedPage, openCampaign }: {
   client: Awaited<ReturnType<typeof supabase>>;
   workspaceId: string;
   brands: Brand[];
   canEdit: boolean;
   requestedPage?: string;
+  openCampaign?: string;
 }) {
   const pageNumber = Number(requestedPage);
   const page = Number.isSafeInteger(pageNumber) && pageNumber > 0 && pageNumber <= 100000 ? pageNumber : 1;
@@ -52,6 +63,12 @@ export async function Campaigns({ client, workspaceId, brands, canEdit, requeste
     return <p role="alert">Campaign data is unavailable. Check that the campaign migration has been applied.</p>;
   }
 
+  const ids = campaigns.data?.map(campaign => campaign.id) ?? [];
+  const plans = ids.length
+    ? await client.from('campaign_plans').select('campaign_id,plan').eq('workspace_id', workspaceId).in('campaign_id', ids)
+    : null;
+  const canGenerate = canEdit && !plans?.error && Boolean(process.env.OPENAI_API_KEY);
+
   return (
     <section aria-labelledby="campaigns-heading">
       <h2 id="campaigns-heading">Campaigns</h2>
@@ -64,14 +81,36 @@ export async function Campaigns({ client, workspaceId, brands, canEdit, requeste
         ? <details><summary>New campaign</summary><CampaignForm workspaceId={workspaceId} brands={brands}/></details>
         : <p>Create a brand profile to start your first campaign.</p>)}
       {!campaigns.data?.length && <p>No campaigns yet.</p>}
-      {campaigns.data?.map(campaign => (
-        <details key={campaign.id}>
+      {plans?.error && <p role="status">Campaign plans are unavailable. Check the campaign planning migration.</p>}
+      {!plans?.error && canEdit && ids.length > 0 && !process.env.OPENAI_API_KEY && (
+        <p role="status">AI planning needs an OpenAI API key on the server.</p>
+      )}
+      {campaigns.data?.map(campaign => {
+        const plan = parsePlan(plans?.data?.find(entry => entry.campaign_id === campaign.id)?.plan);
+        return (
+        <details key={campaign.id} open={campaign.id === openCampaign}>
           <summary>{campaign.title} · {isCampaignStatus(campaign.status) ? campaignStatuses[campaign.status] : campaign.status}</summary>
           {canEdit ? <CampaignForm workspaceId={workspaceId} brands={brands} campaign={campaign}/> : (
             <><p>{brands.find(brand => brand.id === campaign.brand_id)?.name}</p><p className="campaign-brief">{campaign.brief}</p></>
           )}
+          {canGenerate && (
+            <form action={generateCampaignPlan}>
+              <input type="hidden" name="workspace_id" value={workspaceId}/>
+              <input type="hidden" name="campaign_id" value={campaign.id}/>
+              <input type="hidden" name="campaign_page" value={page}/>
+              <button>{plan ? 'Regenerate AI plan' : 'Generate AI plan and drafts'}</button>
+            </form>
+          )}
+          {plan && (
+            <dl>
+              {(Object.keys(planSections) as (keyof CampaignPlan)[]).map(key => (
+                <div key={key}><dt><strong>{planSections[key]}</strong></dt><dd className="campaign-brief">{plan[key]}</dd></div>
+              ))}
+            </dl>
+          )}
         </details>
-      ))}
+        );
+      })}
       {(page > 1 || offset + pageSize < (campaigns.count ?? 0)) && (
         <nav aria-label="Campaign pages">
           {page > 1 && <Link href={pageUrl + (page - 1)}>Previous page</Link>}

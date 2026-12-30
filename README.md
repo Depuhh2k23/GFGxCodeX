@@ -1,17 +1,24 @@
 # ViralForge AI
 
-ViralForge AI is a creator workspace for turning an idea into a multi-platform campaign. The app includes a responsive shell, Supabase email authentication, initial workspace onboarding, editable brand profiles, and a campaign dashboard.
+ViralForge AI is a creator workspace for turning an idea into a multi-platform campaign. The app includes a responsive shell, Supabase email authentication, initial workspace onboarding, editable brand profiles, a campaign dashboard, and structured AI campaign planning.
 
 ## Local setup
 
 1. Use Node.js 24 and run `npm ci`.
 2. Copy `.env.example` to `.env.local`. Set the Supabase project URL, publishable key and application origin.
-3. Enable email authentication and email confirmation in Supabase. Set the Site URL to the application origin and allow its `/auth/confirm` URL.
-4. In the Supabase confirmation email template, use `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email` as the confirmation link. In the reset template use `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`.
-5. Apply the SQL migrations in filename order from `supabase/migrations/` to your development Supabase project before opening the workspace. Use `supabase db push` for a linked project or run each pending migration once in the SQL Editor.
-6. Run `npm run dev`. Open http://localhost:3000.
+3. Set `OPENAI_API_KEY` on the server to enable AI planning. Set `OPENAI_MODEL` to a model that supports structured outputs, or use the default `gpt-4.1-mini`.
+4. Enable email authentication and email confirmation in Supabase. Set the Site URL to the application origin and allow its `/auth/confirm` URL.
+5. In the Supabase confirmation email template, use `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email` as the confirmation link. In the reset template use `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`.
+6. Apply the SQL migrations in filename order from `supabase/migrations/` to your development Supabase project before opening the workspace. Use `supabase db push` for a linked project or run each pending migration once in the SQL Editor.
+7. Run `npm run dev`. Open http://localhost:3000.
 
-Run `npm run lint`, `npm run typecheck`, `npm run test:db`, and `npm run build` after installing dependencies. Before deploying, verify signup, confirmation, login, access to the workspace after a refresh, password recovery, logout and unauthenticated redirects against a configured Supabase test project.
+Run `npm run lint`, `npm run typecheck`, `npm run test:db`, `npm run test:ai`, and `npm run build` after installing dependencies. Before deploying, verify signup, confirmation, login, access to the workspace after a refresh, password recovery, logout and unauthenticated redirects against a configured Supabase test project.
+
+## AI campaign planning
+
+Open a saved campaign and choose **Generate AI plan and drafts**. The server sends the campaign title and brief plus the linked brand profile to OpenAI only when a workspace owner or editor requests generation. The saved plan includes an objective, audience hypotheses, strategy, validation steps, and drafts for LinkedIn, Instagram, and YouTube Shorts.
+
+The workflow uses the supplied campaign context and generates research hypotheses and follow-up steps. External research, editable draft histories, and durable generation quotas remain pending. Apply the campaign planning migration and configure the server-side key before live testing.
 
 ## Architecture and milestones
 

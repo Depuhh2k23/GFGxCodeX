@@ -26,6 +26,8 @@ const initialize = async (name = 'Workspace') =>
 const createBrand = async (workspace) =>
   (await query("insert into public.brands(workspace_id,name) values ($1,'Example') returning id", [workspace])).rows[0].id;
 
+await db.exec(await readFile(new URL('../supabase/migrations/20261230000300_campaign_plans.sql', import.meta.url), 'utf8'));
+
 await db.exec('set role anon');
 await assert.rejects(() => initialize(), { code: '42501' });
 await assert.rejects(() => query('select * from public.brands'), { code: '42501' });
@@ -48,6 +50,10 @@ await assert.rejects(() => query("insert into public.brands(workspace_id,name) v
 
 await user(outsider);
 const otherWorkspace = await initialize('Other');
+await assert.rejects(() => query(
+  "insert into public.campaign_plans(campaign_id,workspace_id,plan) values ($1,$2,'{}')",
+  [campaign, otherWorkspace],
+), { code: '23503' });
 const otherBrand = await createBrand(otherWorkspace);
 assert.equal((await query('select id from public.campaigns')).rows.length, 0);
 await assert.rejects(() => createCampaign(workspace, brand), { code: '42501' });
@@ -69,12 +75,21 @@ assert.equal((await query('select * from public.brands')).rows.length, 1);
 assert.equal((await query("update public.brands set tone='Viewer' where id=$1", [brand])).affectedRows, 0);
 await assert.rejects(() => createBrand(workspace), { code: '42501' });
 await user(editor);
+assert.equal((await query(
+  "insert into public.campaign_plans(campaign_id,workspace_id,plan) values ($1,$2,'{}')",
+  [campaign, workspace],
+)).affectedRows, 1);
 assert.equal((await query("update public.campaigns set status='active' where id=$1", [campaign])).affectedRows, 1);
 await assert.rejects(() => query('update public.campaigns set brand_id=$1 where id=$2', [otherBrand, campaign]), { code: '23503' });
 await assert.rejects(() => query('update public.campaigns set workspace_id=$1 where id=$2', [otherWorkspace, campaign]), { code: '42501' });
 assert.equal((await query("update public.brands set tone='Editor' where id=$1", [brand])).affectedRows, 1);
 assert.equal((await query('delete from public.brands where id=$1', [brand])).affectedRows, 0);
 await assert.rejects(() => query('update public.brands set workspace_id=$1 where id=$2', [otherWorkspace, brand]), { code: '42501' });
+await user(viewer);
+assert.equal((await query('select campaign_id from public.campaign_plans')).rows[0].campaign_id, campaign);
+assert.equal((await query("update public.campaign_plans set plan='{}' where campaign_id=$1", [campaign])).affectedRows, 0);
+await user(outsider);
+assert.equal((await query('select campaign_id from public.campaign_plans')).rows.length, 0);
 await user(owner);
 assert.equal((await query("update public.campaigns set status='archived' where id=$1", [campaign])).affectedRows, 1);
 assert.equal((await query("select count(*)::int as count from public.campaigns where status='archived'")).rows[0].count, 1);
@@ -84,4 +99,4 @@ await db.exec('reset role');
 await query('delete from auth.users where id=$1', [owner]);
 assert.equal((await query('select id from public.campaigns where id=$1', [campaign])).rows.length, 0);
 await db.close();
-console.log('PASS: migration, onboarding retries, brand write/read, validation, tenant isolation, role boundaries, campaign creation, status counts, brand linkage, anonymous denial');
+console.log('PASS: migration, onboarding retries, brand write/read, validation, tenant isolation, role boundaries, campaign creation, status counts, brand linkage, AI plan access, anonymous denial');
